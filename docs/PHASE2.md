@@ -462,7 +462,7 @@ Total: about 25 agent hours (S0 1.5, parallel 22, W 1.5), plus live tests and th
 | Q12 | Which properties of A1 and A2 the robot pushes on change | Read-only: push log during the live test of slice F1 |
 | Q13 | The SDK's MQTT name on other regions | Cannot be settled with one robot. The built-in DNS log shows the name a robot asks for; the page uses that |
 | Q14 | Do the R16 properties exist on this robot? | Read-only read of each. Absent: nothing to do. Present: still never written |
-| Q15 | Two video pulls at once; intercom end during a live view (EXTRAS §11 items 5 and 6) | As listed there; needed before live talk and a viewer may overlap |
+| Q15 | Two video pulls at once; intercom end during a live view (EXTRAS §11 items 5 and 6) | Pulls: resolved, the hub shares one (VIDEO §5.6). Intercom end: as listed there; needed before live talk and a viewer may overlap |
 | Q16 | Consumable resets | When a part is really replaced: one press, check percent and hours |
 | Q17 | Draining and station cleaning values on this station (`"7,1"`, `"5,1"`) | One press each, docked, with someone at the station; `stop` must end it |
 | Q18 | Does a freshly generated licence work end to end (D4 steps 3 to 5)? The cut-over only imports the values that already work | After Q3. Generate new values, add the DNS name for the new `<PK>`, push, expect the SDK CONNECT and a frame. Rollback: push the known-good current values again (they are in `setup.json` and in the owner's password manager) |

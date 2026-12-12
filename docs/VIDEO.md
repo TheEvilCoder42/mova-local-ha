@@ -148,9 +148,10 @@ Our client, `python -m mova_local.hub.xnet` [observed; runs against the robot si
 - FLV server (ours) [observed]:
   - `GET /live.flv`:
     - return 503 if no `_sys_xp2p_info` is stored yet;
-    - otherwise start the puller (our client) and wait for the first chunk: 502 if none;
-    - then `200 video/x-flv`, `Cache-Control: no-cache`, streamed until either side closes;
-    - terminate the puller, kill it after 5 s.
+    - otherwise join the running puller (our client), or start it, and wait for a keyframe: 502 if none within 18.5 s;
+    - then `200 video/x-flv`, `Cache-Control: no-cache`, streamed until either side closes. A viewer starts with the FLV header, the codec configuration and the tags since the last keyframe; one that falls 96 tags behind is dropped;
+    - when the last viewer leaves, terminate the puller, kill it after 5 s. A viewer who comes meanwhile waits for a new one.
+  - One puller for all viewers, because the robot sends to one pull at a time: with two at once the other ends with `reason=stalled` [observed on the V50 and the r9419h]. HA opens several by itself (HLS and go2rtc side by side).
   - `GET /status`: `{"xp2p_info": bool, "age_s": <seconds since last report or null>}`.
   - A source-IP allowlist is hard-coded today. Make it configurable.
 - Supervisor (ours, plus a systemd unit with an encrypted PSK credential): starts all four processes and exits non-zero if any one exits, so the service manager restarts the set [observed].

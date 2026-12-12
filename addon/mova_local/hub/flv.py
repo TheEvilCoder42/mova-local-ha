@@ -1,5 +1,5 @@
-"""Hub HTTP (VIDEO §5.6): GET /live.flv runs a puller and streams its stdout; GET /status; POST /talk and
-POST /talk_live go to hub/talk.py when given.
+"""Hub HTTP (VIDEO §5.6): GET /live.flv streams a puller's stdout, one puller for all viewers
+(flv_fanout.py); GET /status; POST /talk and POST /talk_live go to hub/talk.py when given.
 
 Puller contract: <puller> <xp2p_info> <agent ip:port> <PK> <DN>, FLV on stdout, stops on SIGTERM; talk jobs on
 stdin and their result lines on stderr (talk.LiveTalk). The puller is our own client
@@ -13,6 +13,7 @@ import sys
 
 from .. import httpd
 from ..broker import _peer_ip
+from .flv_fanout import Feed
 from .talk import ROOT, LiveTalk, end
 
 log = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ class Flv:
         self.cfg, self.broker, self.talk = cfg, broker, talk
         self.agent_port = agent_port or cfg.stun_port
         self.allow = {_peer_ip(ip) for ip in cfg.flv_allow}
+        self._feed = None  # the one running puller and its viewers
 
     async def handle(self, req):
         if _peer_ip(req.peer or "") not in self.allow:
@@ -50,6 +52,18 @@ class Flv:
         return 404, {"error": "not found"}, {}
 
     async def _live(self):
+        """Join the running puller or start it: the robot serves one pull at a time."""
+        while self._feed is not None:
+            feed = self._feed
+            if feed.task.done():
+                break
+            if feed.readers and feed.status is None:
+                return await feed.join()
+            await asyncio.wait({feed.task})  # the previous puller still holds the robot's one connection
+        self._feed = Feed(self._pull)
+        return await self._feed.join()
+
+    async def _pull(self):
         info = self.broker.xp2p_info
         if info is None:
             return 503, {"error": "no xp2p info from the robot yet"}, {}
@@ -60,6 +74,9 @@ class Flv:
         live = LiveTalk(proc)  # also passes the puller's log lines on
         try:
             first = await asyncio.wait_for(proc.stdout.read(httpd.CHUNK), FIRST_CHUNK)
+        except asyncio.CancelledError:
+            await end(proc)
+            raise
         except TimeoutError:
             first = b""
         if not first:

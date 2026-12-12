@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import flv_tags
 import pytest
 
 from mova_local import httpd
@@ -324,10 +325,10 @@ def fake_live_puller(tmp_path, monkeypatch, answer):
         "signal.signal(signal.SIGTERM, lambda *_: (note(term=True), os._exit(0)))\n"
         "note(argv=sys.argv[1:])\n"
         "print('[event] ready', file=sys.stderr, flush=True)\n"
-        "sys.stdout.buffer.write(b'FLV\\x01\\x05' + b'v' * 5000); sys.stdout.flush()\n"
+        f"sys.stdout.buffer.write({flv_tags.START + flv_tags.key(0)!r}); sys.stdout.flush()\n"
         "import threading\n"
         "def video():\n"
-        "    while True:\n        time.sleep(0.05); sys.stdout.buffer.write(b'v' * 5000); sys.stdout.flush()\n"
+        f"    while True:\n        time.sleep(0.05); sys.stdout.buffer.write({flv_tags.inter(1)!r}); sys.stdout.flush()\n"
         "threading.Thread(target=video, daemon=True).start()\n"
         "while True:\n"
         "    head = sys.stdin.buffer.read(4)\n"

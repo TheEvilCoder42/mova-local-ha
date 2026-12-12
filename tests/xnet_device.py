@@ -1,5 +1,6 @@
 """A fake robot for the xnet tests and the interop harness: answers the handshake through an agent and serves
-`ipc.flv` (a given FLV) and `voice` (collects the audio) over our own xntp. Synthetic data only."""
+`ipc.flv` (a given FLV, then `endless` again and again) and `voice` (collects the audio) over our own xntp.
+Synthetic data only."""
 import asyncio
 import random
 
@@ -100,7 +101,8 @@ class Device(asyncio.DatagramProtocol):
             self.tx.write(wire.frame(sid, wire.BODY, b"%x\r\n" % len(part) + part + b"\r\n"))
             await asyncio.sleep(0.002)
         while self.endless and not self.closed.done():  # a live stream: only the client ends it
-            self.tx.write(wire.frame(sid, wire.BODY, b"%x\r\n" % self.piece + bytes(self.piece) + b"\r\n"))
+            part = self.endless if isinstance(self.endless, bytes) else bytes(self.piece)
+            self.tx.write(wire.frame(sid, wire.BODY, b"%x\r\n" % len(part) + part + b"\r\n"))
             await asyncio.sleep(0.02)
         for _ in range(500):  # the end chunk goes alone, once everything before it is acknowledged
             if self.tx.idle():

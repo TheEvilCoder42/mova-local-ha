@@ -513,7 +513,7 @@ What the vendor app does (movahome-plugin r2582a, `analysis/mods/`):
 - It has no separate "listen" switch. Its one audio button (`src_page_video_BaseMainPage.js:1157-1209`, `operateAudio`) starts the phone's talk channel and then calls `Monitor.startVoice` with `{"need_record_sound": <capability RECORD_SOUND>}` (`:1264-1348`), inside the monitor session the live video already holds. Switching it off calls `Monitor.stopVoice` (`:1169`). So one intercom per session carries both directions.
 - `startVoice` and `stopVoice` are action 10001 aiid 2 piid 2 (`main_models_Monitor.js:217-241`). This add-on sends intercom as aiid 1 piid 1 (§6.3), which is the form that works on the test robot (say, live 04/12); it is kept.
 - The app refuses audio during dust collection and mop washing, and pauses a running clean first (`BaseMainPage.js:1183-1204`). Not mirrored here: say and the assistant do not do it either.
-- Its photo button during live video saves a frame from the player on the phone (`BaseMainPage.js:2745-2783`, `snapShot`); `Monitor.takePhoto` has no caller. The dashboard does the same: it saves a frame from its own video element. Home Assistant's `camera.snapshot` is no use here: it opens a second pull of the stream, and that timed out after 10 s (live 08/12).
+- Its photo button during live video saves a frame from the player on the phone (`BaseMainPage.js:2745-2783`, `snapShot`); `Monitor.takePhoto` has no caller. The dashboard does the same: it saves a frame from its own video element. Home Assistant's `camera.snapshot` is no use here: it opened a second pull of the stream, and that timed out after 10 s (live 08/12). The hub now shares one pull; not tried again since.
 
 Rules for both endpoints:
 - Gate and errors as §2.1 and §3.1. 404 when real-time video is not configured.
@@ -585,7 +585,7 @@ Not ported (§10). The add-on never sends `wifi.info` with `get_ap`, so it never
 2. Resolved [observed 05/12, fw 4.3.9]: outcome A. Writing one entry to 8.2 merges by id; a second create kept the first entry, and enable and delete kept the others. `WRITE_FORM` stays `single`.
 3. What `dos` in the I-frame tail means (used as the `MopAgain` value, default 1). Unit of `multime`.
 4. How the hub's `POST /talk` sends audio to the robot (the xp2p library's talk path). The in-repo hub and wrapper do not do it.
-5. Can two FLV pulls run at once (a live viewer while the assistant listens)? Until tested, say and assistant refuse while a viewer is open. Live 08/12: a second pull stalled, and a talk client next to a pull sent nothing [so, inferred: one connection at a time]; §6.8 and VIDEO §5.6 (`xnet live`) keep everything on one connection.
+5. Resolved: two FLV pulls cannot run at once, so the hub shares one between all viewers (VIDEO §5.6). Say and assistant still refuse while a viewer is open, until item 6 is settled. Live 08/12: a second pull stalled, and a talk client next to a pull sent nothing [so, inferred: one connection at a time]; §6.8 and VIDEO §5.6 (`xnet live`) keep everything on one connection.
 6. Does intercom end disturb a live viewer that shares the session? Same rule until tested. §6.8 shares the session as the vendor app does; its live checks on 08/12 showed the video going on through listen on, talk and listen off.
 7. Is 27.8 pushed when mop again starts, or must it be polled? The dashboard's 25 s check depends on it.
 8. What 7.3 values mean during a voice-pack install.

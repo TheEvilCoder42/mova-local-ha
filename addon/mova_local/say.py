@@ -240,7 +240,7 @@ class Say:
     def _refusal(self):
         if self._busy:
             return "another audio operation is running"
-        if self.camera.viewers:  # §6.3 step 1: no sharing with a live viewer until open questions 5 and 6 are tested
+        if self.camera.viewers:  # §6.3 step 1: no sharing with a live viewer until open question 6 is tested
             return "real-time video is open"
         if self.camera.running:
             return "near-live clips are running"

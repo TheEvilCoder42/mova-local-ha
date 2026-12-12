@@ -808,7 +808,7 @@ class Camera:
 
     async def pull_frame(self):
         """First piece of the real-time stream (pre-flight video check, PHASE2 D5), or b"". Nothing is pulled while
-        someone views (Q15: two pulls at once are untested)."""
+        someone views: the caller keeps its last result."""
         if self.viewers:
             return b""
         status, body, _ = await self._rt_response()
